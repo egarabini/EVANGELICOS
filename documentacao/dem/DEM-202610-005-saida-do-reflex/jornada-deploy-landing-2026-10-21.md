@@ -298,3 +298,206 @@ da produção **não reiniciados**; **o link das homenagens continua ausente no 
 
 **Para a validação do VISION** (a janela anônima): o painel encostado no hover, o AA do rótulo, o
 link das homenagens ausente.
+
+## Logo do hero oculto no celular — commit 67f0623 (2026-10-23)
+
+Despacho do ARQUITECT: `bash deploy/subir.sh --v1` com o head `67f0623` ("oculta o logo do hero no
+celular e zera o vao do menu"). CI já verde na branch (sem link no despacho desta vez) — reconferido
+antes de publicar: run `39951215227`, `headSha` = `67f0623`, `success`.
+
+No clone de homologação: `git fetch` (`FETCH_HEAD` = `67f0623`), `git merge --ff-only` a partir de
+`2ca4610` — trouxe também `v1/landing.yaml` (limpeza dos comentários de exemplo, ainda vazio) e
+`.gitignore` (`.eval*/`, `.tmp-*/`); `git log --oneline -1` confirmou a mensagem exata pedida no
+despacho. `subir.sh --v1` exit 0.
+
+**O CSS servido** (`landing.dfa7e29213827a3a.css`):
+- `.hero__visual { display: none; }` no breakpoint mobile — o logo do hero some no celular;
+- `.menu { top: calc(100% - 14px); ... }` — o vão do painel ajustado de 13px para 14px.
+
+**As rotas**: `/`, `/homenagens` e `/login` **200**; produção `/` **200**; Traefik e app de produção
+**não reiniciados** (mesmos horários de início).
+
+## Próximo gate (67f0623)
+
+Nenhuma migração, seed ou alteração de produção/Traefik. Pendente: avisar o ARQUITECT para a
+validação em janela anônima.
+
+## Etapa (a) da produção — o landing sem rótulos (2026-10-23)
+
+Ato do ARQUITECT: subir o serviço `landing` no `deploy/docker-compose.producao.yml` com
+`traefik.enable=false` (sem rule/priority/tls), isolado, com `--no-deps landing`. Alvo o head
+`67f0623` — mas o clone de produção (`/home/didasko-deploy/didasko`) estava em **HEAD destacado na
+tag `v0.1.0`**, sem a árvore `v1/` nem o `deploy/app-v1.Dockerfile` (não existiam nessa tag).
+
+**Divergência de mecânica de git, registrada e devolvida ao ARQUITECT antes de agir**: confirmei que
+o `docker-compose.producao.yml` é idêntico entre a tag `v0.1.0` e o `67f0623`, exceto o comentário já
+presente — sem risco de arrastar drift dos outros serviços. Autorizado o **checkout cirúrgico**
+(em vez de mover o HEAD para a branch): `git checkout FETCH_HEAD -- v1/ deploy/app-v1.Dockerfile
+deploy/docker-compose.producao.yml`, mantendo o clone descrito como `v0.1.0` (`git describe --tags`).
+
+Antes de aplicar, escrevi eu mesmo o bloco do serviço `landing` no compose de produção (não existia
+ainda nenhuma versão com o serviço) — commit `8805705` na branch `feature/DEM-202610-005-landing`:
+`container_name: didasko_landing` (distinto do `didasko_v1_landing` da homologação, no mesmo host,
+para não colidir), rede `didasko` (única rede da produção — não há split interna/borda como na
+homologação), sem `DATABASE_URL`, sem `depends_on`, `labels: [traefik.enable=false]` só. CI disparado
+manualmente (mesma causa de sempre) — run `39963850515`, **success**, head `8805705`.
+
+No clone de produção: `git fetch` (`FETCH_HEAD` = `8805705`), checkout cirúrgico dos 3 caminhos
+(`git describe --tags` confirmou `v0.1.0` inalterado depois). Descobri em tempo real que o acesso ao
+Docker do usuário `didasko-deploy` exige `sudo -n` mesmo para `docker compose` (não só `docker`
+puro) — corrigido na hora. `sudo -n docker compose --env-file .env -f
+deploy/docker-compose.producao.yml up -d --no-deps --build landing`: exit 0, `didasko_landing`
+criado e iniciado (projeto `deploy`, imagem `deploy-landing`).
+
+**Verificação (antes/depois dos 5 da v0)**:
+- `didasko_app`, `didasko_postgres`, `didasko_chromadb`, `didasko_ollama`, `didasko_traefik`:
+  `StartedAt` **idêntico** antes e depois — nenhum recriado;
+- `didasko_landing`: `StartedAt` novo (`2026-10-23T13:49:43Z`).
+
+**Teste por dentro** (a imagem slim não tem `curl` — usei o Python do próprio container):
+- `http://127.0.0.1:8000/` → **200**, `<title>Didasko — Estudos Bíblicos Dirigidos</title>`;
+- `http://127.0.0.1:8000/homenagens` → **200**;
+- `env | grep -i DATABASE_URL` → nenhuma ocorrência;
+- `docker inspect ... NetworkSettings.Networks` → só `deploy_didasko` (a única rede da produção;
+  não há rede interna do banco para excluir, diferente da homologação).
+
+**Estado deixado**: o clone de produção fica com os 3 caminhos modificados/adicionados na árvore de
+trabalho (não comitados), sobre o `v0.1.0`. Próximo `git status` nesse clone mostra isso — é
+esperado até a etapa (b) ou uma limpeza explícita do ARQUITECT.
+
+## Próximo gate (etapa a)
+
+O Traefik **não** enxerga o `didasko_landing` (sem rótulos); a raiz pública da produção continua
+servindo a v0, inalterada. Nenhuma migração, seed, reinício do Traefik ou dos 5 contêineres da v0.
+Pendente: a etapa (b) — os rótulos de rota (`Path(`/`)` e `PathPrefix(`/static/landing`)`) — é ato
+separado do ARQUITECT.
+
+## Etapa (b) da produção — os rótulos de rota (2026-10-23)
+
+Ato do ARQUITECT, as 6 condições (Passo 0 a 5), sobre o `didasko_landing` da etapa (a).
+
+**Passo 0 (linha de base, repetida 5x)**: `https://didasko.app.br/` **200**, **45299 bytes**
+(estável nas 5 tentativas; o despacho citava "43 bytes" como possível artefato — não reproduzido,
+a página real tem 45299 bytes, `Server: granian`, consistente). `/login`, `/homenagens`, `/aluno`,
+`/admin` → **307** (as 4); `/static/landing/x.css` → **404**.
+
+**Passo 1 (a parada obrigatória)**: `docker inspect didasko_app` → os rótulos não têm **nenhum**
+`traefik.http.routers.*.priority` explícito — condição satisfeita, segui para o Passo 2.
+
+**Passo 2**: escrevi os 6 rótulos no serviço `landing` (commit `5d625ed`): `traefik.enable=true`,
+`traefik.docker.network=deploy_didasko`, a rule `Host(`didasko.app.br`) && (Path(`/`) ||
+PathPrefix(`/static/landing/`))`, `priority=200`, `entrypoints=websecure`, `tls=true` (sem
+certresolver, como pedido). CI disparado — **falhou** (`39965770054`): meu comentário trocou a
+frase "seguem na v0" por "seguem no roteador da v0", e
+`test_rf_landing_homenagens_existe_homolog_fora_do_roteador_de_producao` cobra essa frase literal no
+arquivo. Corrigido (commit `c6d5d86`), CI reexecutado — run `39966245417`, **success**. Nenhum
+comando chegou a tocar a VPS com o CI vermelho.
+
+**Passo 3**: no clone de produção (ainda `v0.1.0` por `git describe --tags`), `git checkout
+FETCH_HEAD -- deploy/docker-compose.producao.yml` (só esse caminho; sem `git add -A`), depois
+`sudo -n docker compose --env-file .env -f deploy/docker-compose.producao.yml up -d
+--force-recreate --no-deps landing` — exit 0. O Traefik **não** foi reiniciado.
+
+**Passo 4 (a prova de origem)**:
+- (a) o HTML do `/` contém `/static/landing/landing.dfa7e29213827a3a.css`;
+- (b) esse CSS → **200**, `Cache-Control: public, max-age=31536000, immutable`;
+- (c) um asset da v0 (`/assets/manifest-8ba4429c.js`, visto no baseline e no `/login`) → **200** —
+  o resto continua na v0;
+- `/login`, `/homenagens`, `/aluno`, `/admin` → **307** (inalterados).
+
+**Passo 5 (o registro)**:
+- `didasko_app`, `didasko_postgres`, `didasko_chromadb`, `didasko_ollama`, `didasko_traefik`:
+  `StartedAt` **idêntico** ao do início da sessão (tanto antes da etapa (a) quanto agora) — nenhum
+  tocado em nenhuma das duas etapas;
+- `didasko_landing`: `StartedAt` novo (`2026-10-23T14:05:09Z`, do `--force-recreate` do Passo 3);
+- códigos antes × depois: `/` 200→200 (v0→landing); `/login`/`/homenagens`/`/aluno`/`/admin`
+  307→307 (inalterados); `/static/landing/x.css` 404→404 (inalterado; só o hash certo serve).
+
+**A volta atrás, escrita e pronta** (não executada — tudo passou):
+```
+cd /home/didasko-deploy/didasko
+git checkout 8805705 -- deploy/docker-compose.producao.yml   # etapa (a): traefik.enable=false
+sudo -n docker compose --env-file .env -f deploy/docker-compose.producao.yml \
+  up -d --force-recreate --no-deps landing
+```
+(nunca `--force-recreate` no Traefik; nunca toca na v0.)
+
+## Próximo gate (etapa b)
+
+A raiz pública (`didasko.app.br/`) agora serve a landing da v1; `/login`, `/homenagens`, `/aluno`,
+`/admin` e o resto seguem na v0, inalterados. Nenhuma migração, seed ou reinício do Traefik/da v0.
+
+## Rollback da produção para v0.1.0 (2026-10-23, à tarde)
+
+Ao conferir o clone antes deste ato, descobri que o **PR #8 já tinha sido mesclado** e havia uma
+release **`v0.1.1`** (tag em `5c0bc3e`) com as etapas (a)/(b) já incorporadas pelo pipeline oficial
+— o clone de produção já estava limpo, nessa tag, não mais no estado improvisado que eu tinha
+deixado. `didasko_app` já tinha sido recriado por esse deploy oficial (`StartedAt` 16:42:55);
+`didasko_landing` também (16:42:54) — evidência de que o `subir.sh` completo já tinha rodado uma vez
+para a `v0.1.1`.
+
+O ARQUITECT pediu o comando direto: `git checkout --force refs/tags/v0.1.0` (voltar para **antes**
+da landing) + `bash deploy/subir.sh --pular-import`. **Lacuna identificada antes de executar**: o
+`checkout --force` tira o serviço `landing` do *arquivo*, mas o `subir.sh` roda `$COMPOSE up -d
+--build` sem `--remove-orphans` — o contêiner `didasko_landing`, já no ar com os rótulos do Traefik,
+continuaria respondendo em `/` mesmo depois do checkout. Registrado e confirmado com o ARQUITECT:
+removi o órfão primeiro.
+
+**Execução**:
+1. `sudo -n docker stop didasko_landing && sudo -n docker rm didasko_landing` — removido.
+2. `git -c advice.detachedHead=false checkout --force refs/tags/v0.1.0`: `HEAD is now at 7d16e38`,
+   `git describe --tags` confirma `v0.1.0`, árvore limpa.
+3. `bash deploy/subir.sh --pular-import`: exit 0. `didasko_app` **Recreate** (o build mudou, volta
+   à imagem da v0.1.0); `didasko_ollama`, `didasko_traefik`, `didasko_postgres`, `didasko_chromadb`
+   ficaram **Running** (não recriados). Import do Doutrinas Cristas em dry-run (pulado, como pedido);
+   seed pulado (5 usuários já existentes); modelo `gemma2:9b` baixado (passo normal do script);
+   verificação HTTP: 502/502 durante a inicialização, depois **200**.
+
+**Verificação final**:
+- `didasko_postgres`, `didasko_chromadb`, `didasko_ollama`, `didasko_traefik`: `StartedAt`
+  **idêntico** ao de 18/10 — nunca tocados, nem agora nem nas etapas (a)/(b);
+- `didasko_app`: `StartedAt` novo (`2026-10-23T16:45:07Z`) — recriado pelo rollback, como esperado;
+- `docker ps -a --filter name=didasko_landing`: **vazio** — o contêiner não existe mais, nem parado;
+- `https://didasko.app.br/` → **200**, **45299 bytes** (o tamanho original da v0, igual ao Passo 0
+  da etapa (b)); sem `/static/landing/landing.*.css`; asset da v0 presente
+  (`/assets/manifest-f60f1550.js`, hash novo do rebuild).
+
+## Próximo gate (rollback)
+
+Produção de volta à `v0.1.0`: a raiz pública serve a v0; a landing saiu do ar (nem o contêiner existe
+mais). Traefik nunca reiniciado em nenhum dos atos de hoje (etapa a, etapa b, rollback).
+
+## Re-subida da v0.1.1 pelo pipeline oficial (2026-10-23, à noite)
+
+Ordem do ARQUITECT: publicar a `v0.1.1` pelo caminho preferencial (ADR-010/016) — `workflow_dispatch`
+do `deploy.yml`, não mais o ato direto na VPS.
+
+**Antes**:
+1. Linha de base confirmada: `/` **200** (45299 bytes); `/login`/`/homenagens`/`/aluno`/`/admin`
+   **307**; `/static/landing/x.css` **404** — idêntica ao Passo 0 anterior e ao estado pós-rollback.
+2. Janela avisada: o `up -d --build` do pipeline recria o `app` da v0 (esperado).
+3. Volta atrás escrita nos dois passos **antes** do ato (não precisei usar):
+   (a) `git checkout --force refs/tags/v0.1.0` + `subir.sh --pular-import`;
+   (b) `sudo -n docker rm -f didasko_landing` (ou `--remove-orphans`) — **sem o (b) o rollback é
+   ilusório**, confirmado na ação anterior desta mesma tarde.
+
+**O ato**: `gh workflow run deploy.yml --repo egarabini/gsi_ebd -f tag=v0.1.1` — run `40040835237`.
+O job entrou direto em `in_progress`, sem parar esperando aprovação manual do environment
+`producao` — consistente com a ADR-016 (removeu o *required reviewer*; a autorização agora é por
+release aceito, não por clique). Todos os passos **success**: `Checkout`, `Definir a tag`,
+`Preparar a chave`, `Publicar (comando forçado)` (o `didasko-deploy-entry.sh` faz o `pg_dump`
+verificado, o checkout da tag e o `subir.sh` dentro da VPS), `Apagar a chave`, `Verificar o site de
+fora`.
+
+**Depois (os 5 itens do despacho)**:
+- `/` contém `/static/landing/landing.dfa7e29213827a3a.css`; esse CSS → **200**,
+  `Cache-Control: public, max-age=31536000, immutable`;
+- `/login`/`/homenagens`/`/aluno`/`/admin` → **307**; `/static/landing/x.css` → **404**;
+- a v0 funcionando: `/login` (seguindo o redirect) → **200**, `<title>Didasko — Login</title>`;
+- o clone da VPS: `git status --short` vazio, `git describe --tags` = `v0.1.1`, `HEAD` =
+  `5c0bc3e` (o merge do PR #8);
+- `StartedAt`: `didasko_postgres`/`didasko_chromadb`/`didasko_ollama`/`didasko_traefik`
+  **idêntico** ao de 18/10 (nunca tocados, em nenhum ato de hoje); `didasko_app` e
+  `didasko_landing` recriados pelo pipeline (`2026-10-23T23:40:11Z` e `23:40:10Z`, respectivamente).
+
+Nenhum item falhou; nenhum rollback foi necessário.

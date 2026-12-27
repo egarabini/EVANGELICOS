@@ -345,3 +345,76 @@ dois bloqueios. Worktree `.worktrees/DEM-005-landing`, sobre o `02eff4a`.
   remedicao do LCP — dependem de navegador (o ARQUITECT ou um proximo EVAL).
   O teclado do menu (foco no checkbox + Espaco) nao foi confirmado em browser
   real, so pela leitura do CSS/HTML.
+
+## 2026-10-24 — DEPLOY da homologacao das obras (a fatia 2, o merge d927467)
+
+Despacho `dev/despacho-deploy-homolog-obras.md`. Alvo: `/home/didasko-deploy/homolog-v1`, a
+`develop` pos-merge do PR #9 (`d927467`).
+
+### Think
+
+- o `.env.v1-homolog` conferido sem expor segredos (so presenca/formato via `grep -c`): o
+  `SESSION_SECRET` presente, o `DIDASKO_AMBIENTE` ausente do arquivo (correto — o seed exige no
+  comando); o `DATABASE_URL` do `app-v1` nao e uma linha literal no `.env` — e montado pelo
+  `docker-compose.v1-homolog.yml` (`postgresql+psycopg2://${POSTGRES_USER}:${POSTGRES_PASSWORD}@
+  postgres-v1:5432/didasko_v1`), confirmado didasko_v1 sem ler a senha;
+- **reordenei o despacho**: o `v1.seed_homolog_estudo` e codigo novo deste merge; rodar o seed
+  ANTES do `subir.sh --v1` falharia (`ModuleNotFoundError` no container antigo). Fiz o deploy
+  primeiro, depois o seed — mesmo resultado, ordem tecnica diferente da narrativa do despacho.
+- volta atras escrita antes do ato: `git checkout --force 67f0623` (o commit anterior da branch da
+  landing) + `bash deploy/subir.sh --v1`.
+
+### Execucao
+
+1. `git fetch origin develop` + `git switch -c develop FETCH_HEAD`: `HEAD` em `d927467`, limpo.
+2. `bash deploy/subir.sh --v1`: exit 0. `app-v1`/`landing` recriados; `/`, `/homenagens`, `/login`
+   200.
+3. Seed: `sudo -n docker exec -e DIDASKO_AMBIENTE=homologacao -e SEED_PASSWORD="$(grep ...)"
+   didasko_v1_app python -m v1.seed_homolog_estudo` — o valor do `SEED_PASSWORD` foi lido e
+   substituido inteiramente no lado do servidor (nunca passou pelo meu terminal). Exit 0, sem
+   saida.
+4. Confirmado no `psql` (com `PGPASSWORD` lido do `.env.v1-homolog` do mesmo jeito, nunca exibido):
+   os **2 alunos fake** presentes na tabela `user` (nome `aluno.fake.a`/`b`); **mas**
+   `studyassignment` com **0 linhas**.
+5. Lido `v1/seed_homolog_estudo.py`: `popular()` chama `_estudo_da_obra_liberada()`, que exige uma
+   `Obra` com `versao_liberada_id` preenchido — sem isso, retorna `None` e a funcao sai **sem
+   criar estudo nem assignment, sem erro** (fail-open deliberado, do commit `48f97f8`). Confirmado
+   no banco: `select count(*), count(versao_liberada_id) from obra` → **0 / 0** — nenhuma obra
+   liberada em homologacao.
+6. **Nao testei o login HTTP do `/aluno`** (exigiria o `SEED_PASSWORD` em texto plano, que nao li —
+   ADR-015) e **nao fabriquei** uma obra/versao liberada no banco para contornar (decisao de
+   conteudo, nao do DEPLOY). Registrado o gap e devolvido ao ARQUITECT (`AskUserQuestion`); decisao
+   dele: **seguir assim, registrar e fechar** — a dívida 15 do `registro-dividas.md`.
+7. `StartedAt`: `app-v1` `2026-10-24T04:03:14Z`, `landing` `04:03:18Z` (ambos recriados pelo
+   `--force-recreate`); `postgres-v1` `2026-10-20T21:42:39Z` e Traefik `2026-10-18T17:27:43Z`
+   (nenhum dos dois tocado).
+
+### O que falta (fora do escopo deste deploy)
+
+Liberar uma obra em homologacao (pela aplicacao) e rodar o seed de novo (idempotente para os
+alunos; vai preencher o estudo/assignment uma vez liberada). Sem isso, o `/aluno` do
+`aluno.fake.a` mostra a lista vazia na validacao visual.
+
+## 2026-10-24 — DEPLOY da develop pos-merge do PR #10 (o seed fail-closed), SEM seed
+
+Despacho do ARQUITECT: subir o `0d86a25` (o merge do #10) em homologacao; **nao** rodar o seed
+desta vez — o seed exige obra liberada e falha com mensagem clara se nao existir (fail-closed,
+corrige o fail-open da divida 15).
+
+### Execucao
+
+1. `git fetch origin` sozinho **nao** traz `origin/develop` (o fetch deste clone e restrito a
+   `refs/heads/feature/DEM-202610-005-marco1`, confirmado em `git config --get-all
+   remote.origin.fetch`). Usei `git fetch origin develop` (por nome) + `git switch --detach
+   FETCH_HEAD`, equivalente ao pedido.
+2. `git log --oneline -1`: `0d86a25 Merge pull request #10 from
+   egarabini/feature/DEM-202610-011-fatia2-obras` — conferido contra o despacho.
+3. `bash deploy/subir.sh --v1`: exit 0. CSS da landing **sem mudanca**
+   (`landing.dfa7e29213827a3a.css`, mesmo hash de antes). Banco ja com 7 usuarios (os 5 originais +
+   os 2 alunos fake do seed anterior) — o auto-seed do script pulou, como esperado.
+4. Conferencia: `/` 200; `/homenagens` 200; `/login` 200; `/admin/obras` **401** (anonimo);
+   `/openapi.json` **404**; `/docs` **404** — todos conforme o despacho.
+5. **Nao rodei** `v1.seed_homolog_estudo` (instrucao explicita do despacho).
+6. `StartedAt`: `app-v1` `2026-10-24T10:21:21Z`, `landing` `10:21:27Z` (ambos recriados pelo
+   `--force-recreate`); `postgres-v1` `2026-10-20T21:42:39Z` e Traefik `2026-10-18T17:27:43Z`
+   — identicos ao deploy anterior, nenhum dos dois tocado.

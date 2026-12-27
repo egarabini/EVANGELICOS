@@ -1,5 +1,58 @@
 # Jornada — DEM-202610-017
 
+## 2026-11-05 — Fix das 2 ressalvas do EVAL (fatia 2, PR #12)
+
+Despacho `dev/despacho-fatia2-fix.md`. No mesmo worktree `.worktrees/DEM-017-fatia2`, branch
+`feature/DEM-202610-017-fatia2-estudo` (sem branch nova — as 2 ressalvas estao fora dos 10
+criterios do EVAL; a decisao do ARQUITECT foi corrigir antes do merge, opcao a).
+
+1. **Estudo sem `EstudoVersao` → 500.** O `v1/seed_homolog_estudo.py:91` cria o `Estudo` sem
+   a versao inicial. `flow_estudo.versao_corrente()` levantava o `FluxoBloqueado`, que
+   `contexto_estudo` (em `v1/views.py`) nao tratava — propagava sem handler ate o FastAPI,
+   500. Fix: `contexto_estudo` agora captura o `FluxoBloqueado` e levanta
+   `HTTPException(404, ...)`. Como o GET `/admin/estudos/{id}` e o GET
+   `/revisor/avaliacoes/{id}` chamam a mesma funcao, os dois ficam cobertos com uma unica
+   mudanca.
+2. **Parecer sem `hash_esperado` → 303.** Em `flow_estudo._conferir_visto` (linha 178), o
+   `if hash_esperado and atual != hash_esperado` pulava a checagem com o fingerprint vazio —
+   o Revisor assinava sem provar que viu o snapshot (furo no ADR-020). Fix: `hash_esperado`
+   passa a ser obrigatorio; vazio/ausente levanta a nova excecao `HashEsperadoAusente`
+   (subclasse de `FluxoBloqueado`, em `erros_fluxo.py`). No router do Revisor
+   (`revisor_avaliacoes.py`), essa excecao vira **400**, capturada **antes** do
+   `except FluxoBloqueado` generico que continua respondendo **409** para o hash divergente
+   — preserva a distincao pedida pelo despacho sem duplicar logica de negocio no router.
+3. **Os 3 testes** em `v1/tests/test_estudos.py`: estudo sem versao → GET 400/404 (nao 500) e
+   a lista continua 200; revisar sem hash → 400; revisar com hash **errado** → 409/400 (prova
+   que a checagem **roda** — o teste da vacuidade).
+
+Suite local: 216 v1 (213+3) + 277 v0 = **493**. Commit GSI_EBD `808cfee`.
+[CI verde](https://github.com/egarabini/gsi_ebd/actions/runs/42137414660) no
+[PR #12](https://github.com/egarabini/gsi_ebd/pull/12). Pendente: a conferencia rapida do
+ARQUITECT (nao e rodada 2 do EVAL) e a ordem do merge. Sem `subir.sh`.
+
+## 2026-10-24 — Homologação do painel (develop pós-merge, `b5573bd`)
+
+Despacho `dev/despacho-deploy-homolog-painel.md`. Ato direto na VPS (DEPLOY), clone
+`/home/didasko-deploy/homolog-v1`.
+
+1. `git fetch origin` + `git switch --detach FETCH_HEAD` (sem remote-tracking de `develop` nesse
+   clone — o fetch refspec é restrito a `feature/DEM-202610-005-marco1`; `FETCH_HEAD` após
+   `git fetch origin develop` já apontava para o commit certo). HEAD antes: `0d86a25` (PR #10).
+   HEAD depois: **`b5573bd`** (merge do PR #11) — confirmado com `git log --oneline -1`.
+2. `bash deploy/subir.sh --v1`: `didasko_v1_app` e `didasko_v1_landing` recriados/buildados;
+   `didasko_v1_postgres` só conferido (banco `didasko_v1` já com 7 usuários — seed **pulado**,
+   dívida 15 intacta); Traefik **não** reiniciado.
+3. Conferência HTTP anônima em `https://homolog.didasko.app.br`: `/` 200, `/homenagens` 200,
+   `/login` 200, `/admin` 401, `/admin/obras` 401.
+4. `StartedAt` (`docker inspect`): `didasko_v1_app` 2026-10-24T15:30:40Z; `didasko_v1_landing`
+   2026-10-24T15:30:45Z; `didasko_v1_postgres` 2026-10-20T21:42:39Z (intocado);
+   `didasko_traefik` 2026-10-18T17:27:43Z (intocado). Produção confirmada intocada:
+   `didasko_app`/`didasko_landing` em 2026-10-23T23:40 (deploy anterior, sem relação com este
+   ato), `didasko_postgres` desde 2026-10-18.
+
+Sem seed, sem Traefik, sem produção — conforme o despacho. Pendente: validação do painel
+logado (Admin/Revisor) pelo ARQUITECT, na janela anônima.
+
 ## 2026-10-24 — Fatia 2: criação do Estudo e avaliações
 
 Despacho `dev/despacho-fatia2-estudo.md`. Branch nova a partir da `develop` `b5573bd`. Worktree

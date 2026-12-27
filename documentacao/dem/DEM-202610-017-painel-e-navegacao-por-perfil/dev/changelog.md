@@ -1,5 +1,19 @@
 # Changelog — DEM-202610-017
 
+## 2026-11-05 — fix das 2 ressalvas do EVAL (fatia 2)
+
+- Estudo sem `EstudoVersao` (o `seed_homolog_estudo.py:91`): `contexto_estudo` trata o
+  `FluxoBloqueado` de `versao_corrente` → **404** (era 500). Cobre o GET do Admin e do Revisor.
+- Parecer sem `hash_esperado`: `flow_estudo._conferir_visto` não pula mais a checagem com o
+  fingerprint vazio; nova excecao `HashEsperadoAusente` → **400** no router do Revisor
+  (distinto do **409** do hash divergente).
+- No mesmo branch/PR #12, **antes** do merge — mesmo padrão do fix da fatia 1.
+- Commit GSI_EBD `808cfee`. Suíte: **216** v1 + **277** v0 (3 testes novos em
+  `test_estudos.py`). [CI verde](https://github.com/egarabini/gsi_ebd/actions/runs/42137414660)
+  no [PR #12](https://github.com/egarabini/gsi_ebd/pull/12). Conferência rápida do ARQUITECT
+  (não é nova rodada do EVAL — as 2 ressalvas estão fora dos 10 critérios). Sem `subir.sh`, sem
+  merge.
+
 ## 2026-10-24 — fatia 2 (criação do Estudo)
 
 - Branch **nova** `feature/DEM-202610-017-fatia2-estudo` a partir da `develop` `b5573bd` (merge do PR #11). Worktree `.worktrees/DEM-017-fatia2`. **Não reusa o #11.**
