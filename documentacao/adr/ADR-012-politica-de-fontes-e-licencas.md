@@ -44,12 +44,16 @@ no regime sem lucro; registros BY-SA **marcados e contidos** na plataforma até 
 | Item | Motivo |
 |---|---|
 | `lff`, `lff-en`, `lffe`, `sangue` | linha doutrinária diferente — decisão 10.7 |
-| `mapas-biblicos-e-panorama` | cópia de site comercial, imagens de terceiros com direito reservado |
+| `mapas-biblicos-e-panorama` | Não excluir conteúdo apenas pelo nome da pasta. A origem informada pelo ARQUITECT para o conteúdo em estudo é uma síntese gerada pelo Grok a partir de documentos e textos fornecidos por ele. A caracterização anterior como cópia de site comercial não foi verificada. Avaliar individualmente as fontes-base e eventuais recursos de terceiros antes de incorporar ou distribuir material. |
 | skill `jesus-cristo` (top-skills) | IA falando em primeira pessoa como Cristo — risco pastoral, sem ganho |
 | Deuterocanônicos | fora do cânon adotado — decisão 10.6 |
 | **Código** do `sensus` | AGPL-3: aproveita-se a ideia e o esquema, **jamais o código** |
 | **Código** do `biblia-plataforma` (Expo/TS) | incompatível com a ADR-001 |
 | Modelos Jev / Laya | sem caso de uso definido — decisão 10.12 |
+
+### Esclarecimento de origem — 2026-10-25
+
+Conforme esclarecimento e aprovação do ARQUITECT, o conteúdo usado como base para o estudo de panorama foi gerado pelo Grok a partir de documentos e textos previamente fornecidos pelo próprio ARQUITECT. Retira-se, para esse material, a afirmação não verificada de que se trata de cópia de site comercial. Este esclarecimento não presume a licença de eventuais fontes ou recursos de terceiros presentes nos materiais-base; a origem e as condições de uso devem ser verificadas individualmente antes de qualquer incorporação ou distribuição.
 
 ## Riscos aceitos, cada um com gatilho de revisão
 
