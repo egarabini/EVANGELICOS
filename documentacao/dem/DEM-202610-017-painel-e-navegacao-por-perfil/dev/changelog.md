@@ -1,5 +1,12 @@
 # Changelog — DEM-202610-017
 
+## 2026-12-26 — merge da fatia 2 (PR #12)
+
+- PR #12 mesclado na `develop` por ordem do ARQUITECT: merge commit `ded7c05`, head conferido
+  `808cfee`. [CI da develop](https://github.com/egarabini/gsi_ebd/actions/runs/52041588982) verde.
+- Despachados: a homologação (`despacho-deploy-homolog-fatia2.md`) e o fix dos 5 POSTs do Estudo sem
+  versão (`despacho-fix-post-sem-versao.md`).
+
 ## 2026-11-05 — fix das 2 ressalvas do EVAL (fatia 2)
 
 - Estudo sem `EstudoVersao` (o `seed_homolog_estudo.py:91`): `contexto_estudo` trata o

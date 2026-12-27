@@ -10,7 +10,7 @@ permite**. A fonte única é `gsi_ebd/utils/rbac.py`. A fatia 1 é **só leitura
 | Fatia | O quê | Estado |
 |---|---|---|
 | **1** | Painel do Admin (`/admin`) e do Revisor (`/revisor`), menu derivado da matriz, rotas novas sem teste vacuoso | **PR #11 mesclado** (`b5573bd`) |
-| **2** | Criação do Estudo (`/admin/estudos`) + avaliações/liberações (ADR-020) + testes dos alunos fake no painel | **[PR #12](https://github.com/egarabini/gsi_ebd/pull/12)** — EVAL PASS 10/10; fix das 2 ressalvas conferido (`808cfee`); merge: ordem do ARQUITECT |
+| **2** | Criação do Estudo (`/admin/estudos`) + avaliações/liberações (ADR-020) + testes dos alunos fake no painel | **[PR #12](https://github.com/egarabini/gsi_ebd/pull/12) mesclado** (`ded7c05`) — EVAL PASS 10/10; homologação e fix dos POSTs sem versão despachados |
 | **3** | Painéis do Coordenador, do Instrutor e do Aluno | proposta |
 | **4** | Navegação hierárquica coordenador → instrutor → aluno | proposta |
 
