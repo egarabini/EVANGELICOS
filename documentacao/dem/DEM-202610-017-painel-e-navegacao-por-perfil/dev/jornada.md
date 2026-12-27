@@ -1,5 +1,21 @@
 # Jornada — DEM-202610-017
 
+## 2026-12-26 — Fix dos POSTs do Estudo sem versão (PR #13)
+
+Despacho `dev/despacho-fix-post-sem-versao.md`. Executado pelo Auggie no papel de DEVS, por pedido
+explícito do ARQUITECT (a mesma instância exerce o PLANNER). Branch nova
+`feature/DEM-202610-017-fix-post-sem-versao`, a partir da `develop` `ded7c05`.
+
+1. **Fix.** O tratamento que o `contexto_estudo` já fazia (`FluxoBloqueado` → 404) virou
+   `versao_corrente_estudo` em `v1/views.py`, no padrão do `versao_corrente` das obras. O
+   `contexto_estudo` e o `executar` dos dois routers passam a usá-lo.
+2. **Teste.** `test_post_estudo_sem_versao_404`: as 5 ações, 404 exato e nada gravado. Falha nos 5
+   casos no `ded7c05`. Os testes de 400, 409 e 303 não foram alterados.
+
+Suíte local (contêiner Python 3.12): 277 v0 + 221 v1 = **498**. Commit GSI_EBD `da8ddef`.
+[CI verde](https://github.com/egarabini/gsi_ebd/actions/runs/52042372990) no
+[PR #13](https://github.com/egarabini/gsi_ebd/pull/13). Sem `subir.sh`, sem merge.
+
 ## 2026-11-05 — Fix das 2 ressalvas do EVAL (fatia 2, PR #12)
 
 Despacho `dev/despacho-fatia2-fix.md`. No mesmo worktree `.worktrees/DEM-017-fatia2`, branch

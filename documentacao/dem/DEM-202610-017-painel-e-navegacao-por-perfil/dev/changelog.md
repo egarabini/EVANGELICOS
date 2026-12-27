@@ -1,5 +1,11 @@
 # Changelog — DEM-202610-017
 
+## 2026-12-26 — fix dos POSTs do Estudo sem versão (PR #13)
+
+- Os 5 POSTs (`liberar`, `alterar`, `reenviar`, `revisar`, `recusar`) num Estudo sem `EstudoVersao`
+  → **404** (era 500). Commit `da8ddef`; suíte 277 v0 + 221 v1; CI verde no
+  [PR #13](https://github.com/egarabini/gsi_ebd/pull/13). Merge: ordem do ARQUITECT.
+
 ## 2026-12-26 — merge da fatia 2 (PR #12)
 
 - PR #12 mesclado na `develop` por ordem do ARQUITECT: merge commit `ded7c05`, head conferido
