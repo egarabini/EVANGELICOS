@@ -4,7 +4,8 @@
 
 - Os 5 POSTs (`liberar`, `alterar`, `reenviar`, `revisar`, `recusar`) num Estudo sem `EstudoVersao`
   → **404** (era 500). Commit `da8ddef`; suíte 277 v0 + 221 v1; CI verde no
-  [PR #13](https://github.com/egarabini/gsi_ebd/pull/13). Merge: ordem do ARQUITECT.
+  [PR #13](https://github.com/egarabini/gsi_ebd/pull/13). Mesclado por ordem do ARQUITECT: `b453f29`; CI da
+  `develop` (`52042653491`) verde.
 
 ## 2026-12-26 — merge da fatia 2 (PR #12)
 

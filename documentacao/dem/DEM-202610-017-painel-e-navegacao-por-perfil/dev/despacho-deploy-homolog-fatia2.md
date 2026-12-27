@@ -1,4 +1,4 @@
-# Despacho ao DEPLOY — a homologação da fatia 2 (a develop pós-merge do PR #12)
+# Despacho ao DEPLOY — a homologação da fatia 2 (a develop pós-merge dos PRs #12 e #13)
 
 ```
 PARA: DEPLOY
@@ -11,8 +11,8 @@ GATE: deploy (homologação)
 ## 1. O alvo
 
 - clone `/home/didasko-deploy/homolog-v1`; hoje no `b5573bd`;
-- commit alvo: **`ded7c05c55d5863534066b87c3cba47983793481`** (merge do PR #12);
-- CI da `develop` nesse commit: run `52041588982`, **success**.
+- commit alvo: **`b453f2936b070676eebd75e44d2f524c22e9d902`** (merge do PR #13; inclui o #12);
+- CI da `develop` nesse commit: run `52042653491`, **success**.
 
 ## 2. O banco
 
@@ -23,7 +23,7 @@ existente. O `create_all` da partida do `app-v1` as cria. **Não há migração 
 
 1. `git fetch origin develop` e `git switch --detach FETCH_HEAD` (o refspec desse clone é restrito:
    `origin/develop` não existe nele);
-2. conferir **antes** do `subir.sh`: `git rev-parse HEAD` = `ded7c05c…`. Se for outro, **parar e
+2. conferir **antes** do `subir.sh`: `git rev-parse HEAD` = `b453f293…`. Se for outro, **parar e
    devolver ao PLANNER**;
 3. `bash deploy/subir.sh --v1`;
 4. **não** rodar o `v1.seed_homolog_estudo` (dívida 15: falta uma obra liberada).
